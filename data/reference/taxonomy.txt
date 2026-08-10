@@ -1,0 +1,14 @@
+Food
+Food > Drinks
+Food > Drinks > Soft Drinks
+Food > Drinks > Soft Drinks > Cola
+Food > Fresh
+Food > Fresh > Dairy
+Food > Grocery
+Food > Grocery > Snacks
+Boissons
+Boissons > Sodas
+Boissons > Sodas > Cola
+Alimentation
+Alimentation > Produits laitiers
+Alimentation > Snacks

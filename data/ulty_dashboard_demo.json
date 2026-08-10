@@ -1,0 +1,133 @@
+{
+  "mappings": [
+    {
+      "store_product_id": "b2fd56c0-a239-4c83-bc76-8407ac47e826",
+      "ean": "3760123456784",
+      "product_name": "POM. BIO 1KG CAT 1 ORI. FR",
+      "product_status": "ACTIVE",
+      "mapping_status": "VALID",
+      "issue_code": null,
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    },
+    {
+      "store_product_id": "47a4329f-505e-4431-bbbe-7c9a882214b1",
+      "ean": "3017620422003",
+      "product_name": "PATE A TARTINER NOISETTES 400G",
+      "product_status": "ACTIVE",
+      "mapping_status": "VALID",
+      "issue_code": null,
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    },
+    {
+      "store_product_id": "14de83ec-ad88-4e35-a2fa-115b52dd8983",
+      "ean": "5449000000996",
+      "product_name": "EAU PETILLANTE 1L",
+      "product_status": "ACTIVE",
+      "mapping_status": "VALID",
+      "issue_code": null,
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    },
+    {
+      "store_product_id": "237bcd6b-a4b0-4591-ac84-b51897621c95",
+      "ean": null,
+      "product_name": "PRODUIT SANS EAN",
+      "product_status": "ACTIVE",
+      "mapping_status": "REJECTED",
+      "issue_code": "missing_ean",
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    },
+    {
+      "store_product_id": "9fc084fe-3437-4925-b0a1-e73b72a19e83",
+      "ean": null,
+      "product_name": "JUS ORANGE FORMAT MULTIPLE",
+      "product_status": "ACTIVE",
+      "mapping_status": "REJECTED",
+      "issue_code": "multiple_eans",
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    },
+    {
+      "store_product_id": "35d68602-357b-441f-bc7f-8d62a831f303",
+      "ean": null,
+      "product_name": "ANCIEN PRODUIT BROUILLON",
+      "product_status": "DRAFT",
+      "mapping_status": "REJECTED",
+      "issue_code": "draft_product",
+      "updated_at": "2026-08-10T08:45:00+00:00"
+    }
+  ],
+  "runs": [
+    {
+      "sync_id": "SYNC-20260810-084440-DEMO04",
+      "started_at": "2026-08-10T08:44:40+00:00",
+      "completed_at": "2026-08-10T08:44:58.4+00:00",
+      "status": "WARNING",
+      "duration_seconds": 18.4,
+      "products_received": 10250,
+      "products_synced": 18,
+      "products_unchanged": 10082,
+      "products_skipped": 150,
+      "inventory_received": 10180,
+      "stock_synced": 126,
+      "stock_unchanged": 10043,
+      "stock_skipped": 3,
+      "issues": [
+        {"entity":"product","entity_id":"237bcd6b-a4b0-4591-ac84-b51897621c95","ean":null,"product_name":"PRODUIT SANS EAN","code":"missing_ean","message":"Expected exactly one EAN, received 0","source_value":null,"transformed_value":null,"created_at":"2026-08-10T08:44:58+00:00"},
+        {"entity":"product","entity_id":"9fc084fe-3437-4925-b0a1-e73b72a19e83","ean":null,"product_name":"JUS ORANGE FORMAT MULTIPLE","code":"multiple_eans","message":"Expected exactly one EAN, received 2","source_value":null,"transformed_value":null,"created_at":"2026-08-10T08:44:58+00:00"},
+        {"entity":"stock","entity_id":"14de83ec-ad88-4e35-a2fa-115b52dd8983","ean":"5449000000996","product_name":"EAU PETILLANTE 1L","code":"negative_stock","message":"Source stock is -1","source_value":"-1","transformed_value":"0","created_at":"2026-08-10T08:44:58+00:00"}
+      ]
+    },
+    {
+      "sync_id": "SYNC-20260810-080440-DEMO03",
+      "started_at": "2026-08-10T08:04:40+00:00",
+      "completed_at": "2026-08-10T08:04:43.2+00:00",
+      "status": "ERROR",
+      "duration_seconds": 3.2,
+      "products_received": 0,
+      "products_synced": 0,
+      "products_unchanged": 0,
+      "products_skipped": 0,
+      "inventory_received": 0,
+      "stock_synced": 0,
+      "stock_unchanged": 0,
+      "stock_skipped": 0,
+      "issues": [
+        {"entity":"technical","entity_id":null,"ean":null,"product_name":null,"code":"destination_error","message":"GET /inventory failed after 3 attempts: HTTP 503 Service Unavailable","source_value":null,"transformed_value":null,"created_at":"2026-08-10T08:04:43+00:00"}
+      ]
+    },
+    {
+      "sync_id": "SYNC-20260810-064940-DEMO02",
+      "started_at": "2026-08-10T06:49:40+00:00",
+      "completed_at": "2026-08-10T06:49:58.4+00:00",
+      "status": "WARNING",
+      "duration_seconds": 18.4,
+      "products_received": 10250,
+      "products_synced": 0,
+      "products_unchanged": 10100,
+      "products_skipped": 150,
+      "inventory_received": 10180,
+      "stock_synced": 284,
+      "stock_unchanged": 9885,
+      "stock_skipped": 3,
+      "issues": [
+        {"entity":"stock","entity_id":"b2fd56c0-a239-4c83-bc76-8407ac47e826","ean":"3760123456784","product_name":"POM. BIO 1KG CAT 1 ORI. FR","code":"negative_stock","message":"Source stock is -3","source_value":"-3","transformed_value":"0","created_at":"2026-08-10T06:49:58+00:00"},
+        {"entity":"stock","entity_id":"unknown-demo-product","ean":null,"product_name":null,"code":"unknown_product","message":"No valid UUID-to-EAN mapping","source_value":"12","transformed_value":null,"created_at":"2026-08-10T06:49:58+00:00"}
+      ]
+    },
+    {
+      "sync_id": "SYNC-20260809-084940-DEMO01",
+      "started_at": "2026-08-09T08:49:40+00:00",
+      "completed_at": "2026-08-09T08:49:58.4+00:00",
+      "status": "HEALTHY",
+      "duration_seconds": 18.4,
+      "products_received": 10250,
+      "products_synced": 10100,
+      "products_unchanged": 0,
+      "products_skipped": 150,
+      "inventory_received": 10180,
+      "stock_synced": 10177,
+      "stock_unchanged": 0,
+      "stock_skipped": 3,
+      "issues": []
+    }
+  ]
+}

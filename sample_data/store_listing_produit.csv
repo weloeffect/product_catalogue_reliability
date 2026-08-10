@@ -1,0 +1,7 @@
+id_produit,ean,nom,url_image,taxonomie,tva
+12345,3017620422003,  COCA   ZRO PET 150CL ,https://example.com/coca.jpg,Boissons > Sodas,5.5
+12346,5449000000996,Coca Zro PET 1.5 L,https://example.com/coca-zero.jpg,Boissons > Sodas > Cola,5.5
+12347,4006381333931,Yaourt nature 400GR,not-a-url,Alimentation > Produits laitiers,5.5
+12348,1234567890123,Chips sel 200 g,https://example.com/chips.jpg,Alimentation > Snacks,20 %
+12349,,Produit mystère,https://example.com/mystery.jpg,Taxonomie inconnue,abc
+12350,3017620422003,COCA ZRO PET 1.5 L,https://example.com/coca-duplicate.jpg,Boissons > Sodas,5.5

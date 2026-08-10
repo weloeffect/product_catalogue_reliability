@@ -1,0 +1,55 @@
+services:
+  api:
+    build: .
+    environment:
+      INTEGRATION_DATABASE_URL: sqlite:////app/data/integration.db
+      RESTAURANT_API_KEY: ${RESTAURANT_API_KEY:-restaurant-demo-key}
+      MARKETPLACE_API_KEY: ${MARKETPLACE_API_KEY:-marketplace-demo-key}
+      INTEGRATION_API_BASE_URL: http://api:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - integration-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  integration-ui:
+    build: .
+    command: ["streamlit", "run", "integration_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      INTEGRATION_UI_API_URL: http://api:8000
+      RESTAURANT_API_KEY: ${RESTAURANT_API_KEY:-restaurant-demo-key}
+      MARKETPLACE_API_KEY: ${MARKETPLACE_API_KEY:-marketplace-demo-key}
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  ulty-dashboard-api:
+    build: .
+    command: ["uvicorn", "src.ulty_dashboard.main:app", "--host=0.0.0.0", "--port=8001"]
+    environment:
+      ULTY_STATE_DATABASE: /app/data/ulty_sync.db
+      ULTY_DASHBOARD_API_KEY: ${ULTY_DASHBOARD_API_KEY:-dashboard-demo-key}
+    ports:
+      - "8001:8001"
+    volumes:
+      - integration-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ulty-dashboard-ui:
+    build: .
+    command: ["streamlit", "run", "ulty_dashboard_app.py", "--server.address=0.0.0.0", "--server.port=8502"]
+    ports:
+      - "8502:8502"
+
+volumes:
+  integration-data:

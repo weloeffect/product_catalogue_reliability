@@ -1,0 +1,2 @@
+﻿row_a,row_b,product_id_a,product_id_b,match_type,similarity,reason
+0,5,12345,12350,EAN_EXACT,100.0,Same valid EAN

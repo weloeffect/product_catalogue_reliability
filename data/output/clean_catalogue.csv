@@ -1,0 +1,7 @@
+﻿id_produit,ean,nom_original,nom_normalise,url_image,taxonomie_originale,taxonomie_finale,tva_normalisee,quality_status,anomaly_types,correction_method,confidence_score,review_required
+12345,3017620422003,  COCA   ZRO PET 150CL ,COCA ZRO PET 1.5 L,https://example.com/coca.jpg,Boissons > Sodas,Boissons > Sodas,5.5,HUMAN_REVIEW,DUPLICATE_CANDIDATE;DUPLICATE_EAN,NORMALIZATION_RULE,0.0,True
+12346,5449000000996,Coca Zro PET 1.5 L,Coca Zro PET 1.5 L,https://example.com/coca-zero.jpg,Boissons > Sodas > Cola,Boissons > Sodas > Cola,5.5,VALID,,,1.0,False
+12347,4006381333931,Yaourt nature 400GR,Yaourt nature 400 g,not-a-url,Alimentation > Produits laitiers,Alimentation > Produits laitiers,5.5,HUMAN_REVIEW,INVALID_IMAGE_URL,NORMALIZATION_RULE,0.0,True
+12348,1234567890123,Chips sel 200 g,Chips sel 200 g,https://example.com/chips.jpg,Alimentation > Snacks,Alimentation > Snacks,20.0,HUMAN_REVIEW,INVALID_EAN_CHECKSUM,NORMALIZATION_RULE,0.0,True
+12349,,Produit mystère,Produit mystère,https://example.com/mystery.jpg,Taxonomie inconnue,Taxonomie inconnue,,HUMAN_REVIEW,INVALID_VAT_FORMAT;MISSING_EAN;UNKNOWN_TAXONOMY,,0.0,True
+12350,3017620422003,COCA ZRO PET 1.5 L,COCA ZRO PET 1.5 L,https://example.com/coca-duplicate.jpg,Boissons > Sodas,Boissons > Sodas,5.5,HUMAN_REVIEW,DUPLICATE_CANDIDATE;DUPLICATE_EAN,,0.0,True

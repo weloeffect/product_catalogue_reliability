@@ -1,0 +1,8 @@
+Nom article;Prix TTC;Famille;Notes
+Burger;12,90 €;Burgers;Popular
+ burger ;12.90 EUR;burgers;Duplicate formatting
+Cheeseburger;14,50 €;Burgers;
+Salade César;11 €;Salades;
+Frites;;Sides;Missing price
+Cola;3.50;Boissons;
+
