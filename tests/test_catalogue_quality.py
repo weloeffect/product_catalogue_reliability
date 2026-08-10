@@ -70,3 +70,60 @@ def test_export_creates_all_csv_outputs(tmp_path):
     paths = result.export(tmp_path / "output")
     assert set(paths) == {"clean_catalogue", "quality_report", "human_review_queue", "duplicate_candidates"}
     assert all(path.exists() for path in paths.values())
+
+
+class FakeEnricher:
+    model = "fake-gemini"
+
+    def __init__(self, confidence=0.97, fail=False):
+        self.confidence = confidence
+        self.fail = fail
+
+    def __call__(self, product):
+        if self.fail:
+            raise RuntimeError("provider unavailable")
+        return {
+            "normalized_name": "Coca-Cola Zero PET 1.5 L",
+            "brand": "Coca-Cola", "quantity": 1.5, "unit": "L", "packaging": "PET bottle",
+            "suggested_taxonomy": "Boissons > Sodas", "confidence": self.confidence,
+            "reasoning": "Expanded a common abbreviation.",
+        }
+
+
+def semantic_frame():
+    frame = valid_frame().iloc[:1].copy()
+    frame.loc[0, "nom"] = "COCA ZRO PET 1.5 L"
+    frame.loc[0, "taxonomie"] = "Unknown"
+    return frame
+
+
+def test_high_confidence_gemini_suggestion_is_applied(tmp_path):
+    result = CataloguePipeline(config(tmp_path), semantic_enricher=FakeEnricher()).run(semantic_frame())
+    row = result.clean_catalogue.iloc[0]
+    assert row["quality_status"] == "AUTO_ENRICHED"
+    assert row["taxonomie_finale"] == "Boissons > Sodas"
+    assert row["brand"] == "Coca-Cola"
+    assert row["confidence_score"] == 0.97
+    assert result.metrics["llm_calls"] == 1
+
+
+def test_medium_confidence_gemini_suggestion_requires_review(tmp_path):
+    result = CataloguePipeline(config(tmp_path), semantic_enricher=FakeEnricher(0.8)).run(semantic_frame())
+    row = result.clean_catalogue.iloc[0]
+    assert row["quality_status"] == "HUMAN_REVIEW"
+    assert row["taxonomie_finale"] == "Unknown"
+    assert row["taxonomie_suggeree"] == "Boissons > Sodas"
+    assert row["nom_normalise"] == "COCA ZRO PET 1.5 L"
+    assert row["nom_suggere"] == "Coca-Cola Zero PET 1.5 L"
+
+
+def test_low_confidence_gemini_suggestion_is_rejected(tmp_path):
+    result = CataloguePipeline(config(tmp_path), semantic_enricher=FakeEnricher(0.4)).run(semantic_frame())
+    assert result.clean_catalogue.iloc[0]["quality_status"] == "REJECTED"
+
+
+def test_gemini_failure_falls_back_without_stopping_pipeline(tmp_path):
+    result = CataloguePipeline(config(tmp_path), semantic_enricher=FakeEnricher(fail=True)).run(semantic_frame())
+    assert result.metrics["llm_failures"] == 1
+    assert result.clean_catalogue.iloc[0]["quality_status"] == "HUMAN_REVIEW"
+    assert "provider unavailable" in result.warnings[0]

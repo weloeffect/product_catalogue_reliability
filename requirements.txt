@@ -5,6 +5,7 @@ xlrd>=2.0,<3
 pytest>=8.0,<9
 openai>=1.109,<3
 google-genai>=1.0,<2
+pydantic>=2.9,<3
 python-dotenv>=1.0,<2
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1

@@ -14,6 +14,7 @@ from .database import CatalogueDatabase
 from .duplicates import find_duplicate_candidates
 from .normalization import normalize_text, normalize_units_in_name
 from .profiling import profile_catalogue
+from .semantic import looks_semantically_ambiguous
 from .validation import (
     SchemaError, ean_status, image_url_status, taxonomy_status, validate_schema, vat_status,
 )
@@ -67,6 +68,13 @@ class CataloguePipeline:
         frame["taxonomie_originale"] = frame["taxonomie"]
         frame["nom_normalise"] = frame["nom"].map(normalize_units_in_name)
         frame["taxonomie_finale"] = frame["taxonomie"].map(normalize_text)
+        frame["taxonomie_suggeree"] = None
+        frame["nom_suggere"] = None
+        frame["brand"] = None
+        frame["quantity"] = None
+        frame["unit"] = None
+        frame["packaging"] = None
+        frame["llm_reasoning"] = None
         timings["normalization_seconds"] = perf_counter() - normalization_started
 
         validation_started = perf_counter()
@@ -76,6 +84,7 @@ class CataloguePipeline:
         correction_methods: list[list[str]] = []
         reference_matches = 0
         llm_calls = 0
+        llm_failures = 0
 
         for index, row in frame.iterrows():
             anomalies: list[str] = []
@@ -128,16 +137,48 @@ class CataloguePipeline:
                 if mapping.get("taxonomy"):
                     frame.at[index, "taxonomie_finale"] = mapping["taxonomy"]
 
-            semantic_candidate = "UNKNOWN_TAXONOMY" in anomalies or "INVALID_TAXONOMY_PATH" in anomalies
+            semantic_candidate = (
+                "UNKNOWN_TAXONOMY" in anomalies
+                or "INVALID_TAXONOMY_PATH" in anomalies
+                or (mapping is None and looks_semantically_ambiguous(frame.at[index, "nom_normalise"]))
+            )
             confidence = 1.0 if not anomalies else 0.0
             if semantic_candidate and self.semantic_enricher:
                 llm_calls += 1
-                suggestion = self.semantic_enricher(row.to_dict())
+                try:
+                    llm_input = row.to_dict()
+                    llm_input["nom"] = frame.at[index, "nom_normalise"]
+                    llm_input["taxonomie"] = frame.at[index, "taxonomie_finale"]
+                    suggestion = self.semantic_enricher(llm_input)
+                except Exception as error:
+                    llm_failures += 1
+                    warnings.append(f"Product {product_id}: {error}")
+                    suggestion = None
                 if suggestion:
-                    allowed_taxonomy = suggestion.get("suggested_taxonomy")
                     suggested_confidence = float(suggestion.get("confidence", 0))
+                    accepted_change = False
+                    suggested_name = normalize_text(suggestion.get("normalized_name"))
+                    if suggested_name and suggested_name != frame.at[index, "nom_normalise"]:
+                        original_name = frame.at[index, "nom_normalise"]
+                        frame.at[index, "nom_suggere"] = suggested_name
+                        if suggested_confidence >= self.config.auto_approve_threshold:
+                            frame.at[index, "nom_normalise"] = suggested_name
+                        _report(reports, row, "nom", original_name, suggested_name,
+                                "SEMANTIC_NAME_ENRICHMENT", "LLM", suggested_confidence, "SUGGESTED")
+                        accepted_change = True
+                    allowed_taxonomy = suggestion.get("suggested_taxonomy")
                     if allowed_taxonomy and taxonomy_status(allowed_taxonomy, self.config)[0]:
                         frame.at[index, "taxonomie_suggeree"] = allowed_taxonomy
+                        if suggested_confidence >= self.config.auto_approve_threshold:
+                            frame.at[index, "taxonomie_finale"] = allowed_taxonomy
+                            anomalies = [item for item in anomalies if item not in {"UNKNOWN_TAXONOMY", "INVALID_TAXONOMY_PATH"}]
+                        _report(reports, row, "taxonomie", row["taxonomie"], allowed_taxonomy,
+                                "SEMANTIC_TAXONOMY_ENRICHMENT", "LLM", suggested_confidence, "SUGGESTED")
+                        accepted_change = True
+                    for field in ("brand", "quantity", "unit", "packaging"):
+                        frame.at[index, field] = suggestion.get(field)
+                    frame.at[index, "llm_reasoning"] = suggestion.get("reasoning")
+                    if accepted_change:
                         confidence = suggested_confidence
                         methods.append("LLM")
 
@@ -163,12 +204,19 @@ class CataloguePipeline:
         for _, row in frame.iterrows():
             anomalies = set(filter(None, str(row["anomaly_types"]).split(";")))
             confidence = float(row["confidence_score"])
-            if not anomalies:
-                status, review = ("AUTO_CORRECTED", False) if row["correction_method"] else ("VALID", False)
+            unresolved_semantic = bool(anomalies & {"UNKNOWN_TAXONOMY", "INVALID_TAXONOMY_PATH"})
+            if "LLM" in row["correction_method"] and confidence < self.config.human_review_threshold:
+                status, review = "REJECTED", False
+            elif "LLM" in row["correction_method"] and unresolved_semantic:
+                status, review = "HUMAN_REVIEW", True
             elif "LLM" in row["correction_method"] and confidence >= self.config.auto_approve_threshold:
                 status, review = "AUTO_ENRICHED", False
-            elif "LLM" in row["correction_method"] and confidence < self.config.human_review_threshold:
+            elif "LLM" in row["correction_method"] and confidence >= self.config.human_review_threshold:
+                status, review = "HUMAN_REVIEW", True
+            elif "LLM" in row["correction_method"]:
                 status, review = "REJECTED", False
+            elif not anomalies:
+                status, review = ("AUTO_CORRECTED", False) if row["correction_method"] else ("VALID", False)
             else:
                 status, review = "HUMAN_REVIEW", True
             statuses.append(status)
@@ -186,6 +234,7 @@ class CataloguePipeline:
             "id_produit", "ean", "nom_original", "nom_normalise", "url_image",
             "taxonomie_originale", "taxonomie_finale", "tva_normalisee", "quality_status",
             "anomaly_types", "correction_method", "confidence_score", "review_required",
+            "nom_suggere", "taxonomie_suggeree", "brand", "quantity", "unit", "packaging", "llm_reasoning",
         ]
         report_columns = [
             "id_produit", "anomaly_type", "field", "original_value", "corrected_value",
@@ -201,10 +250,19 @@ class CataloguePipeline:
             "reference_matches": reference_matches,
             "duplicate_candidates": len(duplicates),
             "llm_calls": llm_calls,
+            "llm_failures": llm_failures,
             "human_reviews": int(frame["review_required"].sum()),
             **{key: round(value, 4) for key, value in timings.items()},
             "total_seconds": round(perf_counter() - started, 4),
         }
+        usage = getattr(self.semantic_enricher, "usage", None)
+        if usage is not None:
+            metrics.update({
+                "llm_input_tokens": int(getattr(usage, "input_tokens", 0)),
+                "llm_output_tokens": int(getattr(usage, "output_tokens", 0)),
+                "llm_total_tokens": int(getattr(usage, "total_tokens", 0)),
+                "llm_model": str(getattr(self.semantic_enricher, "model", "unknown")),
+            })
         return PipelineResult(frame[clean_columns], report, duplicates, review_queue, profile, metrics, warnings)
 
 

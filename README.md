@@ -102,6 +102,28 @@ exports. Semantic enrichment is exposed as an optional callable in `CataloguePip
 disabled by default so the application remains deterministic and requires no external API key. Network image
 availability checks and production scheduling remain production extensions.
 
+### Gemini semantic enrichment
+
+Create a Google AI Studio API key and configure it in `.env`:
+
+```text
+GEMINI_API_KEY=your-key
+GOOGLE_GEMINI_MODEL=gemini-3.6-flash
+GOOGLE_API_TIMEOUT_SECONDS=120
+```
+
+Enable Gemini from the reliability dashboard sidebar or pass `--enable-llm` to the CLI:
+
+```powershell
+python run_catalogue_pipeline.py sample_data/store_listing_produit.csv --output data/output --enable-llm
+```
+
+Only records selected by semantic-candidate rules are sent. Responses use a strict Pydantic schema; EAN
+creation is excluded from that schema, taxonomy suggestions must exactly match the local reference file, and
+invalid or unavailable responses fall back to human review without interrupting deterministic processing.
+Metrics include the model, calls, failures, and input/output token counts. Override the model through
+`GOOGLE_GEMINI_MODEL`, the dashboard field, or `--gemini-model`.
+
 A local Streamlit MVP that turns natural-language catalogue instructions into a human-approved, deterministic cleaning workflow.
 
 ## What it does
